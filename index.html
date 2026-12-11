@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Nitro Rush 3D</title>
+    <style>
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background: #000;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        #canvas-container {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+        #ui-layer {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+        .hud-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            color: #fff;
+            font-size: 18px;
+            font-weight: bold;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.8);
+        }
+        .hud-panel {
+            background: rgba(0, 0, 0, 0.7);
+            padding: 8px 15px;
+            border-radius: 10px;
+            border: 1px solid rgba(0, 255, 204, 0.4);
+            box-shadow: 0 0 15px rgba(0, 255, 204, 0.2);
+        }
+        .nitro-bar-container {
+            width: 120px;
+            height: 10px;
+            background: rgba(255,255,255,0.2);
+            border-radius: 5px;
+            overflow: hidden;
+            margin-top: 4px;
+            border: 1px solid rgba(255,255,255,0.4);
+        }
+        #health-fill {
+            width: 100%;
+            height: 100%;
+            background: #ff3366;
+            transition: width 0.1s;
+        }
+        #nitro-fill {
+            width: 0%;
+            height: 100%;
+            background: #00ffcc;
+            transition: width 0.1s;
+        }
+        .controls-bottom {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            pointer-events: auto;
+            margin-bottom: 10px;
+        }
+        .steering-group {
+            display: flex;
+            gap: 20px;
+        }
+        .control-btn {
+            width: 85px;
+            height: 85px;
+            background: rgba(255, 255, 255, 0.15);
+            border: 2px solid rgba(255, 255, 255, 0.6);
+            border-radius: 50%;
+            color: white;
+            font-size: 32px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            backdrop-filter: blur(5px);
+            box-shadow: 0 8px 20px rgba(0,0,0,0.4);
+            transition: transform 0.1s, background 0.1s;
+        }
+        .control-btn:active {
+            transform: scale(0.92);
+            background: rgba(0, 255, 204, 0.4);
+            border-color: #00ffcc;
+        }
+        #nitro-btn {
+            width: 95px;
+            height: 95px;
+            background: rgba(0, 255, 204, 0.25);
+            border: 2px solid #00ffcc;
+            font-size: 20px;
+            font-weight: bold;
+            color: #00ffcc;
+            box-shadow: 0 0 20px rgba(0, 255, 204, 0.4);
+        }
+        #screen-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.85);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 10;
+            color: white;
+            text-align: center;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+        h1 {
+            font-size: 42px;
+            margin-bottom: 10px;
+            color: #00ffcc;
+            text-shadow: 0 0 20px rgba(0,255,204,0.6);
+            letter-spacing: 2px;
+        }
+        p {
+            font-size: 16px;
+            color: #ccc;
+            max-width: 400px;
+            line-height: 1.5;
+            margin-bottom: 30px;
+        }
+        .main-btn {
+            padding: 15px 40px;
+            font-size: 20px;
+            font-weight: bold;
+            background: linear-gradient(135deg, #00ffcc, #0099ff);
+            border: none;
+            border-radius: 30px;
+            color: #000;
+            cursor: pointer;
+            box-shadow: 0 0 25px rgba(0, 255, 204, 0.6);
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        .main-btn:active {
+            transform: scale(0.95);
+        }
+    </style>
+</head>
+<body>
+
+    <div id="canvas-container"></div>
+
+    <div id="ui-layer">
+        <div class="hud-top">
+            <div class="hud-panel">
+                SCORE: <span id="score-val">0</span>
+            </div>
+            <div class="hud-panel">
+                DIST: <span id="dist-val">0</span>m / <span id="target-val">1000</span>m
+            </div>
+            <div class="hud-panel">
+                HEALTH
+                <div class="nitro-bar-container"><div id="health-fill"></div></div>
+                NITRO
+                <div class="nitro-bar-container"><div id="nitro-fill"></div></div>
+            </div>
+        </div>
+
+        <div class="controls-bottom">
+            <div class="steering-group">
+                <div class="control-btn" id="btn-left">◀</div>
+                <div class="control-btn" id="btn-right">▶</div>
+            </div>
+            <div class="control-btn" id="nitro-btn">NITRO</div>
+        </div>
+    </div>
+
+    <div id="screen-overlay">
+        <h1>NITRO RUSH 3D</h1>
+        <p>সাইবারপাঙ্ক হাইওয়েতে গাড়ি ছোটান! ট্রাফিক এড়িয়ে কয়েন সংগ্রহ করুন, নাইট্রো বুস্ট ব্যবহার করুন এবং লেভেল জয় করুন।</p>
+        <button class="main-btn" id="start-btn">গেম শুরু করুন</button>
+    </div>
+
+    <!-- Three.js Library -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+    <script>
+        // --- GAME VARIABLES ---
+        let scene, camera, renderer;
+        let playerCar;
+        let obstacles = [];
+        let coins = [];
+        let particles = [];
+        let roadSegments = [];
+        
+        let score = 0;
+        let distance = 0;
+        let targetDistance = 1000;
+        let level = 1;
+        let health = 100;
+        let nitroEnergy = 0;
+        let isNitroActive = false;
+        let nitroTimer = 0;
+        
+        let gameActive = false;
+        let speed = 0.4;
+        let maxSpeed = 0.8;
+        
+        const touchState = { left: false, right: false };
+
+        // --- INIT THREE.JS ---
+        function init() {
+            const container = document.getElementById('canvas-container');
+            
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x050515);
+            scene.fog = new THREE.FogExp2(0x050515, 0.015);
+
+            camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 1000);
+            camera.position.set(0, 5, -8);
+            camera.lookAt(0, 1, 3);
+
+            renderer = new THREE.WebGLRenderer({ antialias: true });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            renderer.shadowMap.enabled = true;
+            container.appendChild(renderer.domElement);
+
+            // Lighting
+            const ambientLight = new THREE.AmbientLight(0xffffff, 0.6);
+            scene.add(ambientLight);
+
+            const dirLight = new THREE.DirectionalLight(0x00ffff, 0.8);
+            dirLight.position.set(10, 20, -10);
+            dirLight.castShadow = true;
+            scene.add(dirLight);
+
+            const pointLight = new THREE.PointLight(0xff00ff, 1, 50);
+            pointLight.position.set(0, 5, 10);
+            scene.add(pointLight);
+
+            createRoad();
+            createPlayerCar();
+            setupControls();
+
+            window.addEventListener('resize', onWindowResize);
+        }
+
+        // --- ROAD GENERATION ---
+        function createRoad() {
+            const roadGeometry = new THREE.PlaneGeometry(16, 1000);
+            const roadMaterial = new THREE.MeshStandardMaterial({ 
+                color: 0x111122,
+                roughness: 0.8,
+                metalness: 0.2
+            });
+            const road = new THREE.Mesh(roadGeometry, roadMaterial);
+            road.rotation.x = -Math.PI / 2;
+            road.position.set(0, 0, 500);
+            road.receiveShadow = true;
+            scene.add(road);
+
+            // Glowing road borders
+            const lineMat = new THREE.MeshBasicMaterial({ color: 0x00ffcc });
+            for(let i = -1; i <= 1; i += 2) {
+                const lineGeo = new THREE.BoxGeometry(0.3, 0.1, 1000);
+                const line = new THREE.Mesh(lineGeo, lineMat);
+                line.position.set(i * 7.5, 0.05, 500);
+                scene.add(line);
+            }
+        }
+
+        // --- PLAYER CAR ---
+        function createPlayerCar() {
+            const carGroup = new THREE.Group();
+
+            // Body
+            const bodyGeo = new THREE.BoxGeometry(1.8, 0.6, 3.8);
+            const bodyMat = new THREE.MeshStandardMaterial({ color: 0xff0055, roughness: 0.3, metalness: 0.8 });
+            const body = new THREE.Mesh(bodyGeo, bodyMat);
+            body.position.y = 0.5;
+            body.castShadow = true;
+            carGroup.add(body);
+
+            // Top cabin
+            const cabinGeo = new THREE.BoxGeometry(1.4, 0.5, 2);
+            const cabinMat = new THREE.MeshStandardMaterial({ color: 0x222233, roughness: 0.1, metalness: 0.9 });
+            const cabin = new THREE.Mesh(cabinGeo, cabinMat);
+            cabin.position.set(0, 0.95, -0.2);
+            carGroup.add(cabin);
+
+            // Wheels
+            const wheelGeo = new THREE.CylinderGeometry(0.4, 0.4, 0.4, 16);
+            wheelGeo.rotateZ(Math.PI / 2);
+            const wheelMat = new THREE.MeshStandardMaterial({ color: 0x111111 });
+
+            const positions = [
+                [-1, 0.4, 1.2], [1, 0.4, 1.2],
+                [-1, 0.4, -1.2], [1, 0.4, -1.2]
+            ];
+
+            positions.forEach(pos => {
+                const wheel = new THREE.Mesh(wheelGeo, wheelMat);
+                wheel.position.set(...pos);
+                carGroup.add(wheel);
+            });
+
+            playerCar = carGroup;
+            playerCar.position.set(0, 0, 0);
+            scene.add(playerCar);
+        }
+
+        // --- OBSTACLES & COINS SPAWNER ---
+        function spawnObjects() {
+            if (!gameActive) return;
+
+            const lanes = [-4.5, 0, 4.5];
+            const laneX = lanes[Math.floor(Math.random() * lanes.length)];
+
+            if (Math.random() < 0.6) {
+                // Obstacle Car
+                const obsGeo = new THREE.BoxGeometry(1.8, 0.7, 3.8);
+                const obsMat = new THREE.MeshStandardMaterial({ color: 0x00aaff, roughness: 0.4, metalness: 0.6 });
+                const obs = new THREE.Mesh(obsGeo, obsMat);
+                obs.position.set(laneX, 0.35, playerCar.position.z + 150);
+                obs.castShadow = true;
+                scene.add(obs);
+                obstacles.push(obs);
+            } else {
+                // Coin
+                const coinGeo = new THREE.CylinderGeometry(0.6, 0.6, 0.1, 16);
+                coinGeo.rotateX(Math.PI / 2);
+                const coinMat = new THREE.MeshStandardMaterial({ color: 0xffd700, metalness: 1, roughness: 0.2 });
+                const coin = new THREE.Mesh(coinGeo, coinMat);
+                coin.position.set(laneX, 0.6, playerCar.position.z + 150);
+                scene.add(coin);
+                coins.push(coin);
+            }
+        }
+
+        // --- CONTROLS SETUP ---
+        function setupControls() {
+            const bindButton = (id, action) => {
+                const el = document.getElementById(id);
+                el.addEventListener('touchstart', (e) => { e.preventDefault(); action(true); }, {passive: false});
+                el.addEventListener('touchend', (e) => { e.preventDefault(); action(false); }, {passive: false});
+                el.addEventListener('mousedown', () => action(true));
+                el.addEventListener('mouseup', () => action(false));
+            };
+
+            bindButton('btn-left', (val) => touchState.left = val);
+            bindButton('btn-right', (val) => touchState.right = val);
+
+            document.getElementById('nitro-btn').addEventListener('click', triggerNitro);
+            document.getElementById('start-btn').addEventListener('click', startGame);
+        }
+
+        function triggerNitro() {
+            if (nitroEnergy >= 100 && !isNitroActive) {
+                isNitroActive = true;
+                nitroTimer = 120; // frames
+                nitroEnergy = 0;
+            }
+        }
+
+        function startGame() {
+            document.getElementById('screen-overlay').style.display = 'none';
+            score = 0;
+            distance = 0;
+            health = 100;
+            nitroEnergy = 0;
+            speed = 0.5;
+            gameActive = true;
+            
+            // Clear old obstacles/coins
+            obstacles.forEach(o => scene.remove(o));
+            coins.forEach(c => scene.remove(c));
+            obstacles = [];
+            coins = [];
+        }
+
+        function gameOver(won) {
+            gameActive = false;
+            const overlay = document.getElementById('screen-overlay');
+            overlay.style.display = 'flex';
+            overlay.querySelector('h1').innerText = won ? 'লেভেল জয়ী!' : 'গেম ওভার!';
+            overlay.querySelector('p').innerText = `আপনার ফাইনাল স্কোর: ${score}\nঅতিক্রম করেছে: ${Math.floor(distance)} মি.`;
+            document.getElementById('start-btn').innerText = 'আবার খেলুন';
+        }
+
+        function onWindowResize() {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        }
+
+        // --- GAME LOOP ---
+        setInterval(spawnObjects, 1200);
+
+        function animate() {
+            requestAnimationFrame(animate);
+
+            if (gameActive) {
+                // Speed management
+                let currentMaxSpeed = maxSpeed;
+                if (isNitroActive) {
+                    currentMaxSpeed = 1.4;
+                    nitroTimer--;
+                    if (nitroTimer <= 0) isNitroActive = false;
+                }
+
+                if (speed < currentMaxSpeed) speed += 0.01;
+
+                // Move Player forward
+                playerCar.position.z += speed;
+                distance += speed * 2;
+
+                // Steering
+                if (touchState.left && playerCar.position.x > -6) {
+                    playerCar.position.x -= 0.25;
+                    playerCar.rotation.z = 0.15;
+                } else if (touchState.right && playerCar.position.x < 6) {
+                    playerCar.position.x += 0.25;
+                    playerCar.rotation.z = -0.15;
+                } else {
+                    playerCar.rotation.z *= 0.8;
+                }
+
+                // Camera follow
+                camera.position.x = playerCar.position.x * 0.5;
+                camera.position.z = playerCar.position.z - 8;
+                camera.lookAt(playerCar.position.x, playerCar.position.y + 1, playerCar.position.z + 4);
+
+                // Update Obstacles
+                for (let i = obstacles.length - 1; i >= 0; i--) {
+                    const obs = obstacles[i];
+                    // Collision check
+                    if (playerCar.position.distanceTo(obs.position) < 2.0) {
+                        health -= 25;
+                        scene.remove(obs);
+                        obstacles.splice(i, 1);
+                        if (health <= 0) gameOver(false);
+                    } else if (obs.position.z < playerCar.position.z - 10) {
+                        scene.remove(obs);
+                        obstacles.splice(i, 1);
+                        score += 50;
+                    }
+                }
+
+                // Update Coins
+                for (let i = coins.length - 1; i >= 0; i--) {
+                    const coin = coins[i];
+                    coin.rotation.y += 0.05;
+                    if (playerCar.position.distanceTo(coin.position) < 1.8) {
+                        score += 100;
+                        nitroEnergy = Math.min(100, nitroEnergy + 25);
+                        scene.remove(coin);
+                        coins.splice(i, 1);
+                    } else if (coin.position.z < playerCar.position.z - 10) {
+                        scene.remove(coin);
+                        coins.splice(i, 1);
+                    }
+                }
+
+                // Win check
+                if (distance >= targetDistance) {
+                    gameOver(true);
+                }
+
+                // Update HUD
+                document.getElementById('score-val').innerText = score;
+                document.getElementById('dist-val').innerText = Math.floor(distance);
+                document.getElementById('target-val').innerText = targetDistance;
+                document.getElementById('health-fill').style.width = health + '%';
+                document.getElementById('nitro-fill').style.width = nitroEnergy + '%';
+            }
+
+            renderer.render(scene, camera);
+        }
+
+        init();
+        animate();
+    </script>
+</body>
+</html>
